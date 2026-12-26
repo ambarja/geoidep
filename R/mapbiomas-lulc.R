@@ -133,11 +133,15 @@ get_mapbiomas_peru_lulc_series <- \(years, crop_to = NULL, collection = 4, show_
   if (isTRUE(show_progress)) {
     cli::cli_progress_bar("Downloading LULC rasters", total = length(years))
   }
-  rasters <- lapply(years, function(yr) {
-    r <- get_mapbiomas_peru_lulc(yr, crop_to = crop_to, collection = collection)
+  rasters <- vector("list", length(years))
+  for (i in seq_along(years)) {
+    rasters[[i]] <- get_mapbiomas_peru_lulc(
+      years[[i]],
+      crop_to = crop_to,
+      collection = collection
+    )
     if (isTRUE(show_progress)) cli::cli_progress_update()
-    r
-  })
+  }
   if (isTRUE(show_progress)) cli::cli_progress_done()
 
   terra::rast(rasters)
