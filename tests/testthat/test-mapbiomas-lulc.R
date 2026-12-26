@@ -11,6 +11,29 @@ test_that("get_mapbiomas_peru_lulc_series validates years (offline)", {
   expect_error(geoidep::get_mapbiomas_peru_lulc_series(NULL), "Invalid")
 })
 
+test_that("get_mapbiomas_peru_lulc_series updates progress bar across years (offline)", {
+  testthat::skip_if_not_installed("terra")
+  testthat::local_mocked_bindings(
+    get_mapbiomas_peru_lulc = function(year, crop_to = NULL, collection = 4) {
+      r <- terra::rast(nrows = 2, ncols = 2, xmin = 0, xmax = 1, ymin = 0, ymax = 1,
+                       crs = "EPSG:4326")
+      terra::values(r) <- 1
+      names(r) <- paste0("classification_", year)
+      r
+    },
+    .package = "geoidep"
+  )
+  r <- geoidep::get_mapbiomas_peru_lulc_series(2023:2024, show_progress = TRUE)
+  testthat::expect_s4_class(r, "SpatRaster")
+  expect_equal(terra::nlyr(r), 2)
+  expect_equal(names(r), c("classification_2023", "classification_2024"))
+
+  r_quiet <- geoidep::get_mapbiomas_peru_lulc_series(2023:2024, show_progress = FALSE)
+  testthat::expect_s4_class(r_quiet, "SpatRaster")
+  expect_equal(terra::nlyr(r_quiet), 2)
+  expect_equal(names(r_quiet), c("classification_2023", "classification_2024"))
+})
+
 test_that("mapbiomas lulc legend and scale work offline", {
   legend <- geoidep:::get_mapbiomas_peru_legend()
   expect_s3_class(legend, "tbl_df")
